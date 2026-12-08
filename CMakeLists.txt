@@ -1,0 +1,43 @@
+cmake_minimum_required(VERSION 3.21)
+project(csapp LANGUAGES C)
+
+set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+
+# One executable per standalone chapter .c file, e.g. ch02_ex_2_55.
+# Put multi-file experiments in their own CMake subdirectory instead.
+file(GLOB chapter_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/chapters/*/*.c")
+set(chapter_targets "")
+foreach(source IN LISTS chapter_files)
+    get_filename_component(folder "${source}" DIRECTORY)
+    get_filename_component(folder "${folder}" NAME)
+    get_filename_component(stem "${source}" NAME_WE)
+    string(REGEX MATCH "^[0-9][0-9]" chapter "${folder}")
+    string(REPLACE "-" "_" stem "${stem}")
+    set(name "ch${chapter}_${stem}")
+    add_executable(${name} "${source}")
+    list(APPEND chapter_targets ${name})
+endforeach()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_test(NAME chapter_01_hello COMMAND ch01_hello)
+    set_tests_properties(chapter_01_hello PROPERTIES PASS_REGULAR_EXPRESSION "hello, world")
+    set_tests_properties(chapter_01_hello PROPERTIES TIMEOUT 20)
+endif()
+
+foreach(target IN LISTS chapter_targets)
+    if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+        if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+            target_compile_options(${target} PRIVATE -g -fno-omit-frame-pointer)
+        endif()
+        if(ENABLE_SANITIZERS)
+            target_compile_options(${target} PRIVATE -O1 -fsanitize=address,undefined)
+            target_link_options(${target} PRIVATE -fsanitize=address,undefined)
+        endif()
+    endif()
+endforeach()

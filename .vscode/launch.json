@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug chapter 1 hello",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/ch01_hello",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "make debug-build"
+    }
+  ]
+}
